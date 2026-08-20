@@ -233,9 +233,14 @@ type SearchResultStore(
             match searchEngines.TryGetValue activator.SearchEngineId with
             | true, :? StaticSearchEngine -> querySingleStaticSearchEngine ct activator text
             | true, (:? DynamicSearchEngine as searchEngine) ->
+                stopwatch.Start()
+
                 results.Clear()
                 results.NotifyChanged()
                 querySingleDynamicSearchEngine ct activator text searchEngine
+
+                stopwatch.Stop()
+                stopwatch.Elapsed |> loadingTimes.OnNext
             | _ -> Log.Error $"Cannot find search engine matching the current activator: {activator.Id}"
 
     member this.SortResults() =
