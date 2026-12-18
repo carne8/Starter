@@ -142,12 +142,11 @@ type WebSearchResult(
         icon: StarterIconSource
     ) =
     inherit SearchResult()
+
     member this.Uri = uri
     override this.Id = uri
     override this.Name = name
     override this.Description = description
-    override this.Keywords = Array.empty
     override this.Icon = icon
+    override this.Priority = ResultPriority.Search
     override this.ShowIfNoActivator = true
-    override this.ActivatorFilter = Array.empty
-    override this.ContextMenuLoader = null
