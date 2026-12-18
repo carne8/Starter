@@ -84,23 +84,17 @@ type SearchResultStore(
 
                 if c <> results.Count then // If r was not empty
                     results.Sort comparer
-                    results.NotifyChanged()
+                    Dispatcher.UIThread.Post(results.NotifyChanged, DispatcherPriority.Background)
 
             addResults instantResults
 
             match engine.BufferResults with
             | false ->
-                futureResults
-                    .ObserveOnUIThreadDispatcher()
-                    .Subscribe addResults
+                futureResults.Subscribe addResults
             | true ->
                 futureResults
                     .Chunk(TimeSpan.FromMilliseconds 200L)
-                    .Subscribe(fun r -> Dispatcher.UIThread.Post(fun () ->
-                        r
-                        |> Seq.concat
-                        |> addResults
-                    ))
+                    .Subscribe(Seq.concat >> addResults)
             |> disposeOnCancelled ct
         with e ->
             Log.Error(e, $"Failed to get results from dynamic search engine: {engine.Name}")

@@ -6,76 +6,76 @@ open System.Threading.Tasks
 open R3
 open Starter.SearchEngine
 
-type FileSearchResult =
-    { Path: string }
-
-    interface ISearchResult with
-        member this.Id = this.Path
-        member this.Name = this.Path
-        member this.Description = String.Empty
-        member this.Icon = StarterIconSource.Empty
-        member this.Keywords = null
-        member this.ShowIfNoActivator = true
-        member this.ActivatorFilter = null
-        member this.ContextMenuLoader = null
+type FileSearchResult(path: string) =
+    inherit SearchResult()
+    override this.Id = path
+    override this.Name = path
+    override this.Priority = ResultPriority.Search
 
 type FileSearchEngine() as this =
-    let activators = lazy [| DefaultSearchEngineActivator(this) :> ISearchEngineActivator |]
+    inherit DynamicSearchEngine()
 
-    interface IDynamicSearchEngine with
-        member this.Id = nameof FileSearchEngine
-        member this.Name = "Files"
-        member this.Icon = StarterIconSource.Empty // TODO: Add icon
-        member this.Activators = activators.Value
-        member this.BufferResults = true
-        member this.ResultsPriority = ResultPriority.Search
+    let activators = lazy [| DefaultSearchEngineActivator(this) :> SearchEngineActivator |]
 
-        member this.Search(query, cancellationToken, activator) =
-            if isNull activator then
-                Array.empty, Observable.Empty()
-            else
-                let results = new Subject<_>()
-                let proc =
-                    ProcessStartInfo(
-                        "locate",
-                        query,
-                        RedirectStandardOutput = true
-                    )
-                    |> Process.Start
+    override this.Id = nameof FileSearchEngine
+    override this.Name = "Files"
+    override this.Icon = StarterIconSource.Empty // TODO: Add icon
+    override this.Activators = activators.Value
 
-                Task.Run<unit>(fun () -> task {
-                    try
-                        while not cancellationToken.IsCancellationRequested &&
-                              not proc.StandardOutput.EndOfStream do
-                            let! line = proc.StandardOutput.ReadLineAsync()
-                            { Path = line }
-                            :> ISearchResult
-                            |> Array.singleton
-                            :> _ seq
-                            |> results.OnNext
-                    with
-                    | :? ObjectDisposedException -> ()
-                    | exn -> raise exn
-                }) |> ignore
+    override this.Search(query, cancellationToken, activator) =
+        if isNull activator || String.IsNullOrEmpty query then
+            Array.empty, Observable.Empty()
+        else
+            let results = new Subject<_>()
+            let proc =
+                ProcessStartInfo(
+                    "locate",
+                    query,
+                    RedirectStandardOutput = true
+                )
+                |> Process.Start
+                |> function
+                    | null -> failwith "Failed to start locate"
+                    | p -> p
 
-                cancellationToken.Register(fun () ->
-                    proc.Dispose()
-                    results.Dispose()
-                ) |> ignore
 
-                Array.empty, results
+            Task.Run<unit>(fun () -> task {
+                try
+                    let n = 100
+                    let mutable l = Array.zeroCreate<SearchResult> n
+                    let mutable i = 0
 
-        member this.SearchResultSelected(selectedSearchResult) =
-            ()
-            // ProcessStartInfo(
-            //     FileName = "hello",
-            //     UseShellExecute = true
-            // )
-            // |> Process.Start
-            // |> function null -> () | d -> d.Dispose()
+                    while not cancellationToken.IsCancellationRequested &&
+                          not proc.StandardOutput.EndOfStream do
 
-        member this.add_Changed _ = ()
-        member this.remove_Changed _ = ()
+                        match! proc.StandardOutput.ReadLineAsync() with
+                        | null -> ()
+                        | line ->
+                            l[i] <- FileSearchResult(line)
+                            i <- i+1
+                            if i = n then
+                                l :> _ seq |> results.OnNext
+                                l <- Array.zeroCreate n
+                                i <- 0
+
+                    if i <> 0 then
+                        ArraySegment(l, 0, i)
+                        :> _ seq
+                        |> results.OnNext
+                with
+                | :? ObjectDisposedException -> ()
+                | exn -> raise exn
+            }) |> ignore
+
+            cancellationToken.Register(fun () ->
+                proc.Dispose()
+                results.Dispose()
+            ) |> ignore
+
+            Array.empty, results
+
+    override this.SearchResultSelected(selectedSearchResult) =
+        ()
 
 type Factory(pluginDirectory) =
     inherit SearchEngineFactory(pluginDirectory)
