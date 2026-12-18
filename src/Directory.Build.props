@@ -1,7 +1,5 @@
 <Project>
   <PropertyGroup>
-    <AvaloniaVersion>12.1.4</AvaloniaVersion>
-    <SkiaSharpVersion>4.151.1</SkiaSharpVersion>
-    <HarfBuzzSharpVersion>14.2.1.2</HarfBuzzSharpVersion>
+    <AvaloniaVersion>12.2.2</AvaloniaVersion>
   </PropertyGroup>
 </Project>
