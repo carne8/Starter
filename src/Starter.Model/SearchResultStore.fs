@@ -93,6 +93,7 @@ type SearchResultStore(
                 futureResults.Subscribe addResults
             | true ->
                 futureResults
+                    .ObserveOnThreadPool()
                     .Chunk(TimeSpan.FromMilliseconds 200L)
                     .Subscribe(Seq.concat >> addResults)
             |> disposeOnCancelled ct
