@@ -4,6 +4,7 @@
         <TargetFramework>net11.0</TargetFramework>
         <GenerateDocumentationFile>true</GenerateDocumentationFile>
         <Nullable>enable</Nullable>
+        <CopyLocalLockFileAssemblies>true</CopyLocalLockFileAssemblies>
     </PropertyGroup>
 
     <ItemGroup>
@@ -11,6 +12,7 @@
     </ItemGroup>
 
     <ItemGroup>
+        <PackageReference Include="GirCore.Gtk-4.0" Version="0.8.1" />
         <PackageReference Include="StarterApp.SearchEngineBase" Version="0.4.1" ExcludeAssets="runtime" />
         <PackageReference Include="FsToolkit.ErrorHandling" Version="5.2.0" />
     </ItemGroup>

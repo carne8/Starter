@@ -3,10 +3,14 @@
 open System
 open System.Collections.Generic
 open System.Diagnostics
+open System.IO
 open System.Threading
 open System.Threading.Tasks
+open Avalonia.Media.Imaging
+open Avalonia.Svg.Skia
 open R3
 open Starter.SearchEngine
+open FsToolkit.ErrorHandling
 
 module Icons =
     open Avalonia
@@ -34,15 +38,86 @@ module Icons =
             StarterIconSource(createIcon true, createIcon false)
         )
 
+module private StarterIconSource =
+    let fromSvgSource svgSource =
+        try
+            let svg = SvgImage(Source = svgSource)
+            StarterIconSource(svg, svg)
+        with exn ->
+            // logger.Warning $"Failed to load svg: {exn}"
+            StarterIconSource.Empty
+
+    let fromPng iconFile =
+        try
+            use stream = File.OpenRead iconFile
+            let bmp = Bitmap.DecodeToWidth(stream, 128)
+            StarterIconSource(bmp, bmp)
+        with exn ->
+            // logger.Warning $"Failed to load icon {iconFile}: {exn}"
+            StarterIconSource.Empty
+
+let private loadSvgSource (path: string) =
+    let svg = File.ReadAllText path
+    let builder = Text.StringBuilder(svg.Length)
+
+    let mutable lastCharWasDigit = false
+    for i = 0 to svg.Length-1 do
+        let c = svg[i]
+
+        if lastCharWasDigit && c = '-' then
+            builder.Append ' ' |> ignore
+
+        builder.Append c |> ignore
+        lastCharWasDigit <- Char.IsDigit c
+
+    SvgSource.LoadFromSvg (builder.ToString())
+
+let iconCache = Dictionary<string, StarterIconSource>()
+
 type FileSearchResult(path: string) =
     inherit SearchResult()
+
+    let icon =
+        lazy (
+            try
+                voption {
+                    let file = Gio.FileHelper.NewForPath(path)
+                    let info = file.QueryInfo("standard::icon", Gio.FileQueryInfoFlags.None, null)
+                    let! icon = info.GetIcon()
+
+                    let! display = Gdk.Display.GetDefault()
+                    let theme = Gtk.IconTheme.GetForDisplay(display)
+                    let paintable = theme.LookupByGicon(icon, 48, 1, Gtk.TextDirection.Ltr, Gtk.IconLookupFlags.None)
+                    let! iconFile = paintable.GetFile()
+                    let! iconPath = iconFile.GetPath()
+
+                    match iconCache.TryGetValue iconPath with
+                    | true, i -> return i
+                    | false, _ ->
+                        let i =
+                            match Path.GetExtension iconPath with
+                            | ".svg" ->
+                                iconPath
+                                |> loadSvgSource // This is taking time
+                                |> StarterIconSource.fromSvgSource
+                            | _ -> StarterIconSource.fromPng iconPath
+
+                        iconCache.Add(iconPath, i)
+                        return i
+
+                }
+                |> ValueOption.defaultValue Icons.icon
+            with e ->
+                printfn "%A" e.Message // TODO: Use logger
+                Icons.icon
+        )
 
     member this.Path = path
 
     override this.Id = path
     override this.Name = path
     override this.Priority = ResultPriority.Search
-    override this.Icon = Icons.icon
+    override this.Icon = icon.Value
 
 type FileSearchEngine() as this =
     inherit DynamicSearchEngine()
@@ -68,11 +143,12 @@ type FileSearchEngine() as this =
                     let! line = proc.StandardOutput.ReadLineAsync()
                     match line with
                     | null -> ()
-                    | line ->
+                    | line when File.Exists line ->
                         line
                         |> FileSearchResult
                         :> SearchResult
                         |> results.Add
+                    | _ -> ()
 
                 if not ct.IsCancellationRequested then
                     results
@@ -115,5 +191,8 @@ type Factory(pluginDirectory) =
 
     override this.LoadSearchEngineIds() = [| nameof FileSearchEngine |]
     override this.LoadSearchEngine(searchEngineId, pluginConfigDirectory, logger, clipboard) =
-        FileSearchEngine(),
-        null
+        Gio.Module.Initialize()
+        Gdk.Module.Initialize()
+        Gtk.Module.Initialize()
+
+        FileSearchEngine(), null
