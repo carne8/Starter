@@ -1,6 +1,7 @@
 ﻿namespace Starter.FileSearchEngine
 
 open System
+open System.Collections.Generic
 open System.Diagnostics
 open System.Threading
 open System.Threading.Tasks
@@ -35,18 +36,16 @@ type FileSearchEngine() as this =
 
         Task.Run<unit>(fun () -> task {
             try
-                let! output = proc.StandardOutput.ReadToEndAsync(ct)
-                let results =
-                    output.Split(Environment.NewLine)
-                    |> Array.choose (fun line ->
-                        if String.IsNullOrWhiteSpace line then
-                            None
-                        else
-                            line
-                            |> FileSearchResult
-                            :> SearchResult
-                            |> Some
-                    )
+                let results = List<_>(100)
+                while not proc.StandardOutput.EndOfStream do
+                    let! line = proc.StandardOutput.ReadLineAsync()
+                    match line with
+                    | null -> ()
+                    | line ->
+                        line
+                        |> FileSearchResult
+                        :> SearchResult
+                        |> results.Add
 
                 if not ct.IsCancellationRequested then
                     results
@@ -64,9 +63,10 @@ type FileSearchEngine() as this =
     override this.Name = "Files"
     override this.Icon = StarterIconSource.Empty // TODO: Add icon
     override this.Activators = activators.Value
+    override this.BufferResults = true
 
     override this.Search(query, cancellationToken, _) =
-        if String.IsNullOrEmpty query then
+        if String.IsNullOrEmpty query || query.Length <= 3 then
             Array.empty, Observable.Empty()
         else
             let results = new Subject<_>()

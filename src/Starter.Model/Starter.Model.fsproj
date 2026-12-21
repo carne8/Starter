@@ -25,7 +25,6 @@
         <!-- Text matching -->
         <Compile Include="TextMatching\Text.fs" />
         <Compile Include="TextMatching\TextNormalization.fs" />
-        <Compile Include="TextMatching\Slab.fs" />
         <Compile Include="TextMatching\Score.fs" />
         <Compile Include="TextMatching\TextMatching.fs" />
 

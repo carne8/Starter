@@ -6,10 +6,10 @@
 open System
 open System.Text
 
+open Microsoft.FSharp.NativeInterop
 open Starter.TextMatching.Text
 open Starter.TextMatching.TextNormalization
 open Starter.TextMatching.Constants
-open Starter.TextMatching.Memory
 
 [<Struct>]
 type FuzzyResult =
@@ -62,7 +62,17 @@ let private posArray withPos (length: int) : bool array | null =
     else
         null
 
-let runes caseSensitive normalize withPos (slab: Slab) (pattern: Rune array) (input: Rune Span) =
+let inline createSpan<^a when ^a: unmanaged> length =
+    #nowarn 9
+    Span<^a>(
+        length
+        |> NativePtr.stackalloc<^a>
+        |> NativePtr.toVoidPtr,
+        length
+    )
+    #warnon 9
+
+let runes caseSensitive normalize withPos (pattern: Rune array) (input: Rune Span) =
     // Assume that pattern is given in lowercase if case-insensitive.
     // First check if there's a match and calculate bonus for each position.
     // If the input string is too long, consider finding the matching chars in
@@ -77,36 +87,22 @@ let runes caseSensitive normalize withPos (slab: Slab) (pattern: Rune array) (in
         ValueNone
     else
 
-    // Since O(nm) algorithm can be prohibitively expensive for large input,
-    // we fall back to the greedy algorithm.
-    if N*M > slab.i16.Length then
-        ValueNone // TODO: fallback on a faster algorithm
-    else
-
     // TODO: build phase 1
     // Phase 1. Optimized search for ASCII string
-    let minIdx, maxIdx = 0, input.Length
+    let minIdx, _maxIdx = 0, input.Length
 
     // Reuse pre-allocated integer slice to avoid unnecessary sweeping of garbages
-    let mutable offset16 = 0
-    let mutable offset32 = 0
-    let mutable H0 = slab.i16.AsSpan(offset16, N)
-    offset16 <- offset16 + N
-
-    let mutable C0 = slab.i16.AsSpan(offset16, N)
-    offset16 <- offset16 + N
+    let mutable H0 = createSpan<int16> N
+    let mutable C0 = createSpan<int16> N
 
     // Bonus point for each position
-    let mutable B = slab.i16.AsSpan(offset16, N)
-    offset16 <- offset16 + N
+    let mutable B = createSpan<int16> N
 
     // The first occurrence of each character in the pattern
-    let mutable F = slab.i32.AsSpan(offset32, M)
-    offset32 <- offset32 + M
+    let mutable F = createSpan<int> M
 
     // Rune array
-    let mutable T = slab.i32.AsSpan(offset32, N)
-    offset32 <- offset32 + N
+    let mutable T = createSpan N
     for i = 0 to input.Length-1 do // Copy runes
         T[i] <- input[i].Value
 
@@ -194,12 +190,11 @@ let runes caseSensitive normalize withPos (slab: Slab) (pattern: Rune array) (in
     let f0 = F[0]
     let width = lastIdx - f0 + 1
 
-    let mutable H = slab.i16.AsSpan(offset16, width*M)
-    offset16 <- offset16 + width*M
+    let mutable H = createSpan<int16> (width*M)
     H0.Slice(f0, width).CopyTo H
 
     // Possible length of consecutive chunk at each position.
-    let mutable C = slab.i16.AsSpan(offset16, width*M)
+    let mutable C = createSpan<int16> (width*M)
     C0.Slice(f0, width).CopyTo C
 
     let FSub = F.Slice(1, F.Length - 1)
@@ -312,17 +307,8 @@ let runes caseSensitive normalize withPos (slab: Slab) (pattern: Rune array) (in
                 Score = maxScore
                 MatchingPositions = matchingPositions }
 
-#nowarn 9
-open FSharp.NativeInterop
-
-let string caseSensitive normalize withPos slab pattern (input: string) =
-    let span =
-        Span<Rune>(
-            input.Length
-            |> NativePtr.stackalloc<Rune>
-            |> NativePtr.toVoidPtr,
-            input.Length
-        )
+let string caseSensitive normalize withPos pattern (input: string) =
+    let span = createSpan<Rune> input.Length
 
     let mutable enumerator = input.EnumerateRunes()
     let mutable i = 0
@@ -330,7 +316,7 @@ let string caseSensitive normalize withPos slab pattern (input: string) =
         span[i] <- enumerator.Current
         i <- i+1
 
-    runes caseSensitive normalize withPos slab pattern (span.Slice(0, i))
+    runes caseSensitive normalize withPos pattern (span.Slice(0, i))
 
 let fastString caseSensitive (pattern: Rune array) (input: string) =
     let n = pattern.Length

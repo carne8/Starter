@@ -25,9 +25,8 @@ type ContextMenuStore(resultScoreDb, fuzzyMatchResults: Dictionary<IContextMenuE
                 (ContextMenuEntryHelpers.getWeight resultScoreDb f1 e1)
                 (ContextMenuEntryHelpers.getWeight resultScoreDb f2 e2)
 
-    let slab = Memory.Slab.createDefault()
     let fuzzyMatchResult normalizedText (result: IContextMenuEntry) =
-        let res = FuzzyMatch.string false true true slab normalizedText result.Name
+        let res = FuzzyMatch.string false true true normalizedText result.Name
 
         match res with
         | ValueSome fusilResult when fusilResult.Score > 0s ->

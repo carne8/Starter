@@ -24,8 +24,6 @@ type SearchResultStore(
     let staticResults = new BehaviorSubject<SearchResult ResizeArray>(ResizeArray())
     let dynamicSearchEngines = ResizeArray<DynamicSearchEngine>()
 
-    let slab = Memory.Slab.createDefault() // TODO: Remove slab
-
     // Comparison objects
     let comparer =
         Comparison<SearchResult>(fun e1 e2 ->
@@ -57,8 +55,8 @@ type SearchResultStore(
     let fuzzyMatchResult normalizedText result =
         let fusilResult =
             match normalizedTexts.TryGetValue result with
-            | false, _ -> FuzzyMatch.string false true true slab normalizedText result.Name
-            | true, name -> FuzzyMatch.runes false false true slab normalizedText (Span name)
+            | false, _ -> FuzzyMatch.string false true true normalizedText result.Name
+            | true, name -> FuzzyMatch.runes false false true normalizedText (Span name)
 
 
         match fusilResult with
