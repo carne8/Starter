@@ -1,7 +1,7 @@
 <Project Sdk="Microsoft.NET.Sdk">
 
     <PropertyGroup>
-        <TargetFrameworks>net10.0;net10.0-windows10.0.19041.0</TargetFrameworks>
+        <TargetFrameworks>net11.0;net11.0-windows10.0.19041.0</TargetFrameworks>
         <ParallelCompilation>true</ParallelCompilation>
         <Deterministic>false</Deterministic>
         <EnableWindowsTargeting>true</EnableWindowsTargeting>
@@ -15,7 +15,7 @@
         <Compile Include="Logger.fs" />
     </ItemGroup>
 
-    <ItemGroup Condition="'$(TargetFramework)' == 'net10.0-windows10.0.19041.0'">
+    <ItemGroup Condition="'$(TargetFramework)' == 'net11.0-windows10.0.19041.0'">
         <Compile Include="Windows\Uwp\Types.fs" />
         <Compile Include="Windows\Uwp\AppxManifest.fs" />
         <Compile Include="Windows\Uwp\UwpLoader.fs" />
@@ -33,7 +33,7 @@
         <PackageReference Include="System.Drawing.Common" Version="10.0.14" />
     </ItemGroup>
 
-    <ItemGroup Condition="'$(TargetFramework)' != 'net10.0-windows10.0.19041.0'">
+    <ItemGroup Condition="'$(TargetFramework)' != 'net11.0-windows10.0.19041.0'">
         <AvaloniaXaml Remove="Windows\Settings.axaml" />
         <Compile Include="Linux\Types.fs" />
         <Compile Include="Linux\Helpers.fs" />

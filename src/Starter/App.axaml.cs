@@ -190,16 +190,16 @@ public class App : Application
     private static void LoadSearchEngines(SearchEngineStore searchEngineStore, IClipboard clipboard, IClassicDesktopStyleApplicationLifetime appLifetime)
     {
 #if DEBUG
-        searchEngineStore.LoadSearchEnginesFromDirectory("./src/Starter.UrlSearchEngine/Starter.UrlSearchEngine/bin/Debug/net10.0/", clipboard);
-        searchEngineStore.LoadSearchEnginesFromDirectory("./src/Starter.WebSearchEngine/bin/Debug/net10.0/", clipboard);
-        searchEngineStore.LoadSearchEnginesFromDirectory("./src/Starter.WorkspaceSearchEngine/bin/Debug/net10.0/", clipboard);
-        searchEngineStore.LoadSearchEnginesFromDirectory("./src/Starter.Calculator/bin/Debug/net10.0/", clipboard);
-        searchEngineStore.LoadSearchEnginesFromDirectory("./src/Starter.EverythingSearchEngine/bin/Debug/net10.0/", clipboard);
-        searchEngineStore.LoadSearchEnginesFromDirectory("./src/Starter.FileSearchEngine/bin/Debug/net10.0/", clipboard);
+        searchEngineStore.LoadSearchEnginesFromDirectory("./src/Starter.UrlSearchEngine/Starter.UrlSearchEngine/bin/Debug/net11.0/", clipboard);
+        searchEngineStore.LoadSearchEnginesFromDirectory("./src/Starter.WebSearchEngine/bin/Debug/net11.0/", clipboard);
+        searchEngineStore.LoadSearchEnginesFromDirectory("./src/Starter.WorkspaceSearchEngine/bin/Debug/net11.0/", clipboard);
+        searchEngineStore.LoadSearchEnginesFromDirectory("./src/Starter.Calculator/bin/Debug/net11.0/", clipboard);
+        searchEngineStore.LoadSearchEnginesFromDirectory("./src/Starter.EverythingSearchEngine/bin/Debug/net11.0/", clipboard);
+        searchEngineStore.LoadSearchEnginesFromDirectory("./src/Starter.FileSearchEngine/bin/Debug/net11.0/", clipboard);
         searchEngineStore.LoadSearchEnginesFromDirectory(
             OperatingSystem.IsWindows()
-                ? "./src/Starter.ApplicationSearchEngine/bin/Debug/net10.0-windows10.0.19041.0/"
-                : "./src/Starter.ApplicationSearchEngine/bin/Debug/net10.0/",
+                ? "./src/Starter.ApplicationSearchEngine/bin/Debug/net11.0-windows10.0.19041.0/"
+                : "./src/Starter.ApplicationSearchEngine/bin/Debug/net11.0/",
             clipboard
         );
 #else
