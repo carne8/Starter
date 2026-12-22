@@ -24,8 +24,7 @@ type SearchResultStore(
     let staticResults = new BehaviorSubject<SearchResult ResizeArray>(ResizeArray())
     let dynamicSearchEngines = ResizeArray<DynamicSearchEngine>()
 
-    // Comparison objects
-    let comparer =
+    let comparison =
         Comparison<SearchResult>(fun e1 e2 ->
             let f1, f2 =
                 fuzzyMatchResults.TryGetValue e1 |> ValueOption.ofPair,
@@ -36,20 +35,12 @@ type SearchResultStore(
                 (SearchResultHelpers.getWeight resultScoreDb f2 e2)
         )
 
-    let weight r =
-        let f =
-            r
-            |> fuzzyMatchResults.TryGetValue
-            |> ValueOption.ofPair
-
-        SearchResultHelpers.getWeight resultScoreDb f r
-
     let stopwatch = Stopwatch()
 
     let mutable queryCancellationTokenSource = new CancellationTokenSource()
 
     /// Output results
-    let results = LazilySortedList<SearchResult, _>(300, weight)
+    let results = LazilySortedList<SearchResult>(300, comparison)
     let loadingTimes = new Subject<TimeSpan Nullable>()
 
     let fuzzyMatchResult normalizedText result =
@@ -205,7 +196,7 @@ type SearchResultStore(
                         | s ->
                             s |> Seq.iter (fun s -> s.SearchEngineId <- searchEngine.Id)
                             staticResults.Value.AddRange s // TODO: Prevent parallel execution
-                            staticResults.Value.Sort comparer
+                            staticResults.Value.Sort comparison
                             staticResults.Value |> staticResults.OnNext
                             Log.Information $"{searchEngine.Name} results loaded"
                 ) |> ignore

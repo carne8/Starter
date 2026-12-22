@@ -28,7 +28,7 @@ type ObservableList<'T>(capacity: int) =
 
 
 /// Sorts lazily the list of tuples by the second value of the tuple.
-type LazySorter<'a, 'b when 'b: comparison>(items: List<struct ('a * 'b)>) =
+type LazySorter<'a>(items: List<'a>, comparison: System.Comparison<'a>) =
     let stack = Stack<struct (int * int)>()
     let mutable sorted = 0
     let mutable stopSort = false
@@ -41,11 +41,11 @@ type LazySorter<'a, 'b when 'b: comparison>(items: List<struct ('a * 'b)>) =
 
     let partition lo hi =
         swap ((lo + hi) / 2) hi // Middle pivot (better than first on sorted data)
-        let struct (_, pivot) = items[hi]
+        let pivot = items[hi]
         let mutable store = lo
         for j in lo .. hi - 1 do
-            let struct (_, x) = items[j]
-            if x < pivot then // < because ascending
+            let x = items[j]
+            if comparison.Invoke(x, pivot) < 0 then // < because ascending
                 swap j store
                 store <- store + 1
         swap store hi
@@ -55,9 +55,7 @@ type LazySorter<'a, 'b when 'b: comparison>(items: List<struct ('a * 'b)>) =
         for i in lo + 1 .. hi do
             let mutable j = i
             while j > lo &&
-                  (let struct (_, k) = items[j]
-                   let struct (_, k') = items[j-1]
-                   k < k') do // < because ascending
+                  comparison.Invoke(items[j], items[j-1]) < 0 do // < because ascending
                 swap j (j - 1)
                 j <- j - 1
 
@@ -87,22 +85,19 @@ type LazySorter<'a, 'b when 'b: comparison>(items: List<struct ('a * 'b)>) =
         sorted <- 0
         if items.Count > 0 then stack.Push(struct (0, items.Count - 1))
 
-type LazilySortedList<'a, 'b when 'a: not null and 'b: comparison>(capacity: int, weight: 'a -> 'b) =
-    let items = List<struct ('a * 'b)>(capacity)
+type LazilySortedList<'a when 'a: not null>(capacity: int, comparison) =
+    let items = List<'a>(capacity)
     let collectionChanged = Event<NotifyCollectionChangedEventHandler, NotifyCollectionChangedEventArgs>()
     let propertyChanged = Event<PropertyChangedEventHandler, PropertyChangedEventArgs>()
 
-    let lazySorter = LazySorter<'a, 'b>(items)
+    let lazySorter = LazySorter<'a>(items, comparison)
     let get idx =
         lazySorter.EnsureSorted(idx + 30)
-        let struct (e, _) = items[idx]
-        e
+        items[idx]
 
     member this.AddRange(range: 'a seq) =
         lazySorter.StopSort()
-        range
-        |> Seq.map (fun e -> struct (e, weight e))
-        |> items.AddRange
+        items.AddRange range
         lazySorter.Reset()
 
     member this.Count = items.Count

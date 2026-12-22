@@ -28,7 +28,7 @@ public partial class MainWindowViewModel : ObservableObject
     public BehaviorSubject<Configuration> Config { get; private set; }
     public IObservable<Configuration> ConfigSystemObservable { get; private set; }
     public ContextMenuStore ContextMenu => contextMenuStore;
-    public LazilySortedList<SearchResult, (ResultPriority, double, TimeSpan, int, string)> SearchResults => searchResultStore.Results;
+    public LazilySortedList<SearchResult> SearchResults => searchResultStore.Results;
     public ObservableList<IContextMenuEntry> ContextMenuResults => contextMenuStore.ContextMenuResults;
     public IObservable<TimeSpan?> LoadingTime => searchResultStore.LoadingTimes.AsSystemObservable();
 
