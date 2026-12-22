@@ -54,6 +54,10 @@ type FileSearchResult(path: string) =
     override this.Icon = icon.Value
     override this.ContextMenuLoader = FileContextMenuLoader(path)
 
+type UniqueFileSearchResult(path) =
+    inherit FileSearchResult(path)
+    override _.Priority = ResultPriority.Unique
+
 type FileSearchEngine() as this =
     inherit DynamicSearchEngine()
 
@@ -111,9 +115,27 @@ type FileSearchEngine() as this =
     override this.BufferResults = true
 
     override this.Search(query, cancellationToken, activator) =
-        if String.IsNullOrEmpty query || (isNull activator && query.Length <= 3) then
+        if String.IsNullOrEmpty query then
             Array.empty, Observable.Empty()
-        else
+
+        elif Directory.Exists query then // Display children
+            query
+            |> Directory.EnumerateFileSystemEntries
+            |> Seq.map (fun p -> p |> FileSearchResult :> SearchResult),
+            Observable.Empty()
+
+        elif File.Exists query then // Display file
+            query
+            |> UniqueFileSearchResult
+            :> SearchResult
+            |> Array.singleton
+            :> _ seq,
+            Observable.Empty()
+
+        elif (isNull activator && query.Length <= 3) then
+            Array.empty, Observable.Empty()
+
+        else // Lookup files and directories
             let results = new Subject<_>()
             cancellationToken.Register(fun () -> results.Dispose()) |> ignore
 
