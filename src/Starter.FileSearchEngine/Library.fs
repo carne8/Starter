@@ -87,7 +87,7 @@ type FileSearchResult(path: string) =
 
                     let! display = Gdk.Display.GetDefault()
                     let theme = Gtk.IconTheme.GetForDisplay(display)
-                    let paintable = theme.LookupByGicon(icon, 48, 1, Gtk.TextDirection.Ltr, Gtk.IconLookupFlags.None)
+                    let paintable = theme.LookupByGicon(icon, 128, 1, Gtk.TextDirection.Ltr, Gtk.IconLookupFlags.None)
                     let! iconFile = paintable.GetFile()
                     let! iconPath = iconFile.GetPath()
 
@@ -124,11 +124,13 @@ type FileSearchEngine() as this =
 
     let activators = lazy [| DefaultSearchEngineActivator(this) :> SearchEngineActivator |]
 
-    let getAllMatchingFiles (ct: CancellationToken) onDone (query: string) =
+    let getAllMatchingFiles (ct: CancellationToken) basename onLoaded (query: string) =
         let proc =
             ProcessStartInfo(
                 "locate",
-                [| "--basename"; "--ignore-case"; query |],
+                [| if basename then "--basename"
+                   "--ignore-case"
+                   query |],
                 RedirectStandardOutput = true
             )
             |> Process.Start
@@ -143,7 +145,7 @@ type FileSearchEngine() as this =
                     let! line = proc.StandardOutput.ReadLineAsync()
                     match line with
                     | null -> ()
-                    | line when File.Exists line ->
+                    | line when File.Exists line || Directory.Exists line ->
                         line
                         |> FileSearchResult
                         :> SearchResult
@@ -153,7 +155,7 @@ type FileSearchEngine() as this =
                 if not ct.IsCancellationRequested then
                     results
                     :> _ seq
-                    |> onDone
+                    |> onLoaded
             with
             | :? ObjectDisposedException -> ()
             | exn -> raise exn
@@ -175,7 +177,12 @@ type FileSearchEngine() as this =
             let results = new Subject<_>()
             cancellationToken.Register(fun () -> results.Dispose()) |> ignore
 
-            getAllMatchingFiles cancellationToken results.OnNext query
+            getAllMatchingFiles
+                cancellationToken
+                (not (query.EndsWith '/'))
+                results.OnNext
+                query
+
             Array.empty, results
 
     override this.SearchResultSelected(selectedSearchResult) =
