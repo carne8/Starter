@@ -136,7 +136,7 @@ let openWorkspace ideExePath workspacePath =
     if OperatingSystem.IsLinux() then
         ProcessStartInfo(
             FileName = "setsid",
-            Arguments = $"{ideExePath} \"{workspacePath}\"",
+            Arguments = $"\"{ideExePath}\" \"{workspacePath}\"",
             CreateNoWindow = true
         )
     else
