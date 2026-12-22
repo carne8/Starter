@@ -51,8 +51,8 @@ let private findWorkspaceDbPath insiders =
     | true -> Some path
     | false -> None
 
-let private openWorkspace vsCodePath args =
-    ProcessStartInfo(FileName = vsCodePath, Arguments = args)
+let private openWorkspace vsCodePath (args: string seq) =
+    ProcessStartInfo(vsCodePath, args)
     |> Process.Start
     |> function null -> () | d -> d.Dispose()
 
@@ -76,12 +76,18 @@ let loadWorkspaces configPath vsCodePath =
             match protocol with
             | ValueSome "file" ->
                 let pathStartIdx = "file:///".Length
-                let path = file.Substring(pathStartIdx)
+                let path =
+                    file.Substring(
+                        if OperatingSystem.IsWindows() then
+                            pathStartIdx
+                        else
+                            pathStartIdx-1
+                    )
 
                 { Id = path
                   Name = path |> Path.GetFileName
                   Path = path |> formatFilePath
-                  Open = fun () -> openWorkspace vsCodePath $"\"{path}\"" }
+                  Open = fun () -> openWorkspace vsCodePath [| path |] }
                 |> workspaces.Add
 
             | ValueSome "vscode-remote" ->
@@ -100,7 +106,7 @@ let loadWorkspaces configPath vsCodePath =
                         { Id = path
                           Name = name
                           Path = path
-                          Open = fun () -> openWorkspace vsCodePath $"--remote {remote} \"{path}\"" }
+                          Open = fun () -> openWorkspace vsCodePath [| "--remote";  remote; path |] }
                         |> workspaces.Add
                     )
             | _ -> ()
