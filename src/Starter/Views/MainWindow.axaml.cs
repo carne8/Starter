@@ -35,6 +35,9 @@ public class TimeSpanConverter : IValueConverter
     {
         if (value is not TimeSpan t) return string.Empty;
 
+        if ((int)t.TotalSeconds > 0)
+            return $"{t.TotalSeconds.ToString("N2", culture)} s";
+
         if ((int)t.TotalMilliseconds > 0)
             return $"{t.TotalMilliseconds.ToString("N2", culture)} ms";
 

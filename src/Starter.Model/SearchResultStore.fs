@@ -68,9 +68,10 @@ type SearchResultStore(
                     | _ -> false
                 )
 
-    let querySingleDynamicSearchEngine ct (activator: SearchEngineActivator | null) query (engine: DynamicSearchEngine) = // Show only this engine results
+    let querySingleDynamicSearchEngine ct (activator: SearchEngineActivator | null) query onFirstResult (engine: DynamicSearchEngine) = // Show only this engine results
         try
             let struct (instantResults, futureResults) = engine.Search(query, ct, activator)
+            let mutable firstResultsArrived = false
 
             let inline addResults r =
                 let c = results.Count
@@ -82,6 +83,9 @@ type SearchResultStore(
                 |> results.AddRange
 
                 if c <> results.Count then // If r was not empty
+                    if not firstResultsArrived then
+                        firstResultsArrived <- true
+                        onFirstResult ()
                     Dispatcher.UIThread.Post(results.NotifyChanged, DispatcherPriority.Background)
 
             addResults instantResults
@@ -119,7 +123,7 @@ type SearchResultStore(
             results.Clear()
 
             // Dynamic results
-            dynamicSearchEngines |> Seq.iter (querySingleDynamicSearchEngine cts.Token null query)
+            dynamicSearchEngines |> Seq.iter (querySingleDynamicSearchEngine cts.Token null query ignore)
 
             // Static results
             staticResults
@@ -224,14 +228,17 @@ type SearchResultStore(
             match searchEngines.TryGetValue activator.SearchEngineId with
             | true, :? StaticSearchEngine -> querySingleStaticSearchEngine ct activator text
             | true, (:? DynamicSearchEngine as searchEngine) ->
-                stopwatch.Start()
+                stopwatch.Restart()
 
                 results.Clear()
                 results.NotifyChanged()
-                querySingleDynamicSearchEngine ct activator text searchEngine
+                querySingleDynamicSearchEngine ct activator text
+                    (fun () ->
+                        stopwatch.Stop()
+                        stopwatch.Elapsed |> loadingTimes.OnNext
+                    )
+                    searchEngine
 
-                stopwatch.Stop()
-                stopwatch.Elapsed |> loadingTimes.OnNext
             | _ -> Log.Error $"Cannot find search engine matching the current activator: {activator.Id}"
 
     member this.SortResults() =
