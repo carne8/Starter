@@ -52,6 +52,7 @@ type FileSearchResult(path: string) =
     override this.Name = path
     override this.Priority = ResultPriority.Search
     override this.Icon = icon.Value
+    override this.ContextMenuLoader = FileContextMenuLoader(path)
 
 type FileSearchEngine() as this =
     inherit DynamicSearchEngine()
@@ -126,10 +127,7 @@ type FileSearchEngine() as this =
 
     override this.SearchResultSelected(selectedSearchResult) =
         match selectedSearchResult with
-        | :? FileSearchResult as res ->
-            ProcessStartInfo("xdg-open", res.Path, UseShellExecute = true)
-            |> Process.Start
-            |> function null -> () | d -> d.Dispose()
+        | :? FileSearchResult as res -> Helpers.openFile res.Path
         | _ -> ()
 
 type Factory(pluginDirectory) =
@@ -138,6 +136,7 @@ type Factory(pluginDirectory) =
     override this.LoadSearchEngineIds() = [| nameof FileSearchEngine |]
     override this.LoadSearchEngine(searchEngineId, pluginConfigDirectory, logger, clipboard) =
         Logger.logger <- logger
+        Clipboard.clipboard <- clipboard
 
         Gio.Module.Initialize()
         Gdk.Module.Initialize()

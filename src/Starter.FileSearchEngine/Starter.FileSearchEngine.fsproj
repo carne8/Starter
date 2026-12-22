@@ -9,7 +9,10 @@
 
     <ItemGroup>
         <Compile Include="Logger.fs" />
+        <Compile Include="Clipboard.fs" />
+        <Compile Include="Helpers.fs" />
         <Compile Include="FileIcons.fs" />
+        <Compile Include="ContextMenu.fs" />
         <Compile Include="Library.fs" />
     </ItemGroup>
 
