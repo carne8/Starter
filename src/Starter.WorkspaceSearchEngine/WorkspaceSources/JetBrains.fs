@@ -74,15 +74,15 @@ type JetBrainsIDE =
         | _ -> "recentProjects.xml"
 
     static member getIconName = function
-        | Rider -> Icons.IconName.rider
-        | PyCharm -> Icons.IconName.pyCharm
-        | IntelliJ _ -> Icons.IconName.intelliJ
-        | GoLand -> Icons.IconName.goLand
-        | PhpStorm -> Icons.IconName.phpStorm
-        | WebStorm -> Icons.IconName.webStorm
-        | RubyMine -> Icons.IconName.rubyMine
-        | RustRover -> Icons.IconName.rustRover
-        | CLion -> Icons.IconName.cLion
+        | Rider -> Icons.Rider
+        | PyCharm -> Icons.PyCharm
+        | IntelliJ _ -> Icons.IntelliJ
+        | GoLand -> Icons.GoLand
+        | PhpStorm -> Icons.PhpStorm
+        | WebStorm -> Icons.WebStorm
+        | RubyMine -> Icons.RubyMine
+        | RustRover -> Icons.RustRover
+        | CLion -> Icons.CLion
 
 let private findWorkspaceDbPath ide =
     let ideName = JetBrainsIDE.getWorkspaceIdeName ide

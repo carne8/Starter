@@ -156,9 +156,9 @@ let builder insiders : WorkspaceSourceBuilder =
       Name = if insiders then "Visual Studio Code Insiders" else "Visual Studio Code"
       LoadIcon =
         if insiders then
-            fun pluginPath -> Icons.loadIcon pluginPath Icons.IconName.vsCodeInsiders
+            fun pluginPath -> Icons.loadIcon pluginPath Icons.VsCodeInsiders
         else
-            fun pluginPath -> Icons.loadIcon pluginPath Icons.IconName.vsCode
+            fun pluginPath -> Icons.loadIcon pluginPath Icons.VsCode
       FindExecutablePath = fun () -> findVsCode insiders
       FindWorkspacesDb = fun () -> findWorkspaceDbPath insiders
       LoadWorkspaces = loadWorkspaces

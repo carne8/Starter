@@ -25,6 +25,7 @@ type Workspace =
 type WorkspaceSource(
         id: string,
         name: string,
+        path: string,
         icon: StarterIconSource,
         loadWorkspaces: unit -> Task<Workspace seq>,
         workspacesChanged: Observable<unit>,
@@ -37,6 +38,7 @@ type WorkspaceSource(
 
     override this.Id = id
     override this.Name = name
+    member this.Path = path
     override this.Icon = icon
     override this.SearchEngineId = Constants.searchEngineId
 
@@ -72,6 +74,7 @@ type WorkspaceSourceBuilder =
             return WorkspaceSource(
                 id = builder.Id,
                 name = builder.Name,
+                path = executablePath,
                 icon = (pluginPath |> builder.LoadIcon),
                 loadWorkspaces = (fun () -> builder.LoadWorkspaces dbPath executablePath),
                 workspacesChanged = workspacesChanged,

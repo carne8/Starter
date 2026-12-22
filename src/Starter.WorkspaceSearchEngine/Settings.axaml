@@ -7,7 +7,13 @@
     <StackPanel Margin="20" Spacing="4">
         <TextBlock Classes="title1">Workspace search settings</TextBlock>
 
-        <TextBlock Classes="title2">Show if no activator is used</TextBlock>
+        <OnPlatform>
+            <OnPlatform.Linux>
+                <TextBlock Margin="2,0,0,0">Workspace sources need to be in the PATH for Starter to find them.</TextBlock>
+            </OnPlatform.Linux>
+        </OnPlatform>
+
+        <TextBlock Classes="title2" IsVisible="{Binding WorkspaceSources.Length}">Show workspaces if no activator is used</TextBlock>
 
         <ItemsControl ItemsSource="{Binding WorkspaceSources}">
             <ItemsControl.ItemsPanel>
@@ -18,7 +24,9 @@
 
             <ItemsControl.ItemTemplate>
                 <DataTemplate DataType="vm:WorkspaceSourceViewModel">
-                    <ui:FASettingsExpander Header="{Binding WorkspaceSource.Name}" IconSource="{Binding Icon}">
+                    <ui:FASettingsExpander Header="{Binding WorkspaceSource.Name}"
+                                           Description="{Binding WorkspaceSource.Path}"
+                                           IconSource="{Binding Icon}">
                         <ui:FASettingsExpander.Footer>
                             <ToggleSwitch IsChecked="{Binding Show}" />
                         </ui:FASettingsExpander.Footer>

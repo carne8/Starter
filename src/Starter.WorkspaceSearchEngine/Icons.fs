@@ -1,5 +1,6 @@
 ﻿module Starter.WorkspaceSearchEngine.Icons
 
+open Avalonia.Media.Imaging
 open Starter.SearchEngine
 
 open System.IO
@@ -32,22 +33,47 @@ let searchEngineIcon =
         StarterIconSource(createSearchEngineIcon true, createSearchEngineIcon false)
     )
 
-module IconName =
-    let vsCode = "vscode.svg"
-    let vsCodeInsiders = "vscode-insiders.svg"
-    let rider = "Rider.svg"
-    let pyCharm = "PyCharm.svg"
-    let intelliJ = "IntelliJ_IDEA.svg"
-    let goLand = "GoLand.svg"
-    let phpStorm = "PhpStorm.svg"
-    let webStorm = "WebStorm.svg"
-    let rubyMine = "RubyMine.svg"
-    let rustRover = "RustRover.svg"
-    let cLion = "CLion.svg"
-    let androidStudio = "Android_Studio.svg"
-    let windowsTerminal = "windows-terminal.svg"
+type Icon =
+    | VsCode
+    | VsCodeInsiders
+    | Zed
+    | Rider
+    | PyCharm
+    | IntelliJ
+    | GoLand
+    | PhpStorm
+    | WebStorm
+    | RubyMine
+    | RustRover
+    | CLion
+    | AndroidStudio
+    | WindowsTerminal
 
-let loadIcon pluginPath iconName =
-    let iconFile = Path.Combine(pluginPath, "Images", iconName)
-    let svg = Dispatcher.UIThread.Invoke(fun () -> SvgImage(Source = SvgSource.Load iconFile))
-    StarterIconSource(svg, svg)
+    static member getFile i =
+        match i with
+        | VsCode -> "vscode.svg"
+        | VsCodeInsiders -> "vscode-insiders.svg"
+        | Zed -> "zed.png"
+        | Rider -> "Rider.svg"
+        | PyCharm -> "PyCharm.svg"
+        | IntelliJ -> "IntelliJ_IDEA.svg"
+        | GoLand -> "GoLand.svg"
+        | PhpStorm -> "PhpStorm.svg"
+        | WebStorm -> "WebStorm.svg"
+        | RubyMine -> "RubyMine.svg"
+        | RustRover -> "RustRover.svg"
+        | CLion -> "CLion.svg"
+        | AndroidStudio -> "Android_Studio.svg"
+        | WindowsTerminal -> "windows-terminal.svg"
+
+    static member isPng i = i = Zed
+
+let loadIcon pluginPath icon =
+    let iconFile = Path.Combine(pluginPath, "Images", Icon.getFile icon)
+
+    if Icon.isPng icon then
+        let image = Dispatcher.UIThread.Invoke(fun () -> new Bitmap(iconFile))
+        StarterIconSource(image, image)
+    else
+        let svg = Dispatcher.UIThread.Invoke(fun () -> SvgImage(Source = SvgSource.Load iconFile))
+        StarterIconSource(svg, svg)

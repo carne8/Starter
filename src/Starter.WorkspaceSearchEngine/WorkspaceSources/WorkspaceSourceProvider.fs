@@ -8,6 +8,7 @@
 let loadWorkspaceSources pluginPath (settings: Settings) : WorkspaceSource array =
     [| WorkspaceSources.VsCode.builder false
        WorkspaceSources.VsCode.builder true
+       WorkspaceSources.Zed.builder
        WorkspaceSources.JetBrains.builder WorkspaceSources.JetBrains.JetBrainsIDE.Rider
        WorkspaceSources.JetBrains.builder WorkspaceSources.JetBrains.JetBrainsIDE.PyCharm
        WorkspaceSources.JetBrains.builder (WorkspaceSources.JetBrains.JetBrainsIDE.IntelliJ true)
