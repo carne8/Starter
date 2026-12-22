@@ -1,4 +1,4 @@
-﻿module Starter.FileSearchEngine
+﻿namespace Starter.FileSearchEngine
 
 open System
 open System.Collections.Generic
@@ -6,11 +6,10 @@ open System.Diagnostics
 open System.IO
 open System.Threading
 open System.Threading.Tasks
-open Avalonia.Media.Imaging
-open Avalonia.Svg.Skia
 open R3
 open Starter.SearchEngine
-open FsToolkit.ErrorHandling
+open Starter.FileSearchEngine
+open Starter.FileSearchEngine.Logger
 
 module Icons =
     open Avalonia
@@ -38,79 +37,14 @@ module Icons =
             StarterIconSource(createIcon true, createIcon false)
         )
 
-module private StarterIconSource =
-    let fromSvgSource svgSource =
-        try
-            let svg = SvgImage(Source = svgSource)
-            StarterIconSource(svg, svg)
-        with exn ->
-            // logger.Warning $"Failed to load svg: {exn}"
-            StarterIconSource.Empty
-
-    let fromPng iconFile =
-        try
-            use stream = File.OpenRead iconFile
-            let bmp = Bitmap.DecodeToWidth(stream, 128)
-            StarterIconSource(bmp, bmp)
-        with exn ->
-            // logger.Warning $"Failed to load icon {iconFile}: {exn}"
-            StarterIconSource.Empty
-
-let private loadSvgSource (path: string) =
-    let svg = File.ReadAllText path
-    let builder = Text.StringBuilder(svg.Length)
-
-    let mutable lastCharWasDigit = false
-    for i = 0 to svg.Length-1 do
-        let c = svg[i]
-
-        if lastCharWasDigit && c = '-' then
-            builder.Append ' ' |> ignore
-
-        builder.Append c |> ignore
-        lastCharWasDigit <- Char.IsDigit c
-
-    SvgSource.LoadFromSvg (builder.ToString())
-
-let iconCache = Dictionary<string, StarterIconSource>()
-
 type FileSearchResult(path: string) =
     inherit SearchResult()
 
     let icon =
-        lazy (
-            try
-                voption {
-                    let file = Gio.FileHelper.NewForPath(path)
-                    let info = file.QueryInfo("standard::icon", Gio.FileQueryInfoFlags.None, null)
-                    let! icon = info.GetIcon()
-
-                    let! display = Gdk.Display.GetDefault()
-                    let theme = Gtk.IconTheme.GetForDisplay(display)
-                    let paintable = theme.LookupByGicon(icon, 128, 1, Gtk.TextDirection.Ltr, Gtk.IconLookupFlags.None)
-                    let! iconFile = paintable.GetFile()
-                    let! iconPath = iconFile.GetPath()
-
-                    match iconCache.TryGetValue iconPath with
-                    | true, i -> return i
-                    | false, _ ->
-                        let i =
-                            match Path.GetExtension iconPath with
-                            | ".svg" ->
-                                iconPath
-                                |> loadSvgSource // This is taking time
-                                |> StarterIconSource.fromSvgSource
-                            | _ -> StarterIconSource.fromPng iconPath
-
-                        iconCache.Add(iconPath, i)
-                        return i
-
-                }
-                |> ValueOption.defaultValue Icons.icon
-            with e ->
-                printfn "%A" e.Message // TODO: Use logger
-                Icons.icon
-        )
+        lazy
+            path
+            |> FileIcons.getFileIcon
+            |> ValueOption.defaultValue Icons.icon
 
     member this.Path = path
 
@@ -131,20 +65,24 @@ type FileSearchEngine() as this =
                 [| if basename then "--basename"
                    "--ignore-case"
                    query |],
-                RedirectStandardOutput = true
+                RedirectStandardOutput = true,
+                RedirectStandardError = true
             )
             |> Process.Start
-            |> function
-                | null -> failwith "Failed to start locate"
-                | p -> p
+
+        match proc with
+        | null -> logger.Error "Failed to start locate"
+        | proc ->
 
         Task.Run<unit>(fun () -> task {
             try
                 let results = List<_>(100)
-                while not proc.StandardOutput.EndOfStream do
-                    let! line = proc.StandardOutput.ReadLineAsync()
-                    match line with
-                    | null -> ()
+                let lines = proc.ReadAllLinesAsync(ct)
+                let enumerator = lines.GetAsyncEnumerator()
+
+                while! enumerator.MoveNextAsync() do
+                    match enumerator.Current.Content with
+                    | _ when enumerator.Current.StandardError -> ()
                     | line when File.Exists line || Directory.Exists line ->
                         line
                         |> FileSearchResult
@@ -157,7 +95,8 @@ type FileSearchEngine() as this =
                     :> _ seq
                     |> onLoaded
             with
-            | :? ObjectDisposedException -> ()
+            | :? ObjectDisposedException
+            | :? TaskCanceledException -> ()
             | exn -> raise exn
         }) |> ignore
 
@@ -170,8 +109,8 @@ type FileSearchEngine() as this =
     override this.Activators = activators.Value
     override this.BufferResults = true
 
-    override this.Search(query, cancellationToken, _) =
-        if String.IsNullOrEmpty query || query.Length <= 3 then
+    override this.Search(query, cancellationToken, activator) =
+        if String.IsNullOrEmpty query || (isNull activator && query.Length <= 3) then
             Array.empty, Observable.Empty()
         else
             let results = new Subject<_>()
@@ -198,6 +137,8 @@ type Factory(pluginDirectory) =
 
     override this.LoadSearchEngineIds() = [| nameof FileSearchEngine |]
     override this.LoadSearchEngine(searchEngineId, pluginConfigDirectory, logger, clipboard) =
+        Logger.logger <- logger
+
         Gio.Module.Initialize()
         Gdk.Module.Initialize()
         Gtk.Module.Initialize()

@@ -8,6 +8,8 @@
     </PropertyGroup>
 
     <ItemGroup>
+        <Compile Include="Logger.fs" />
+        <Compile Include="FileIcons.fs" />
         <Compile Include="Library.fs" />
     </ItemGroup>
 
