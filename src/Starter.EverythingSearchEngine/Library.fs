@@ -106,7 +106,6 @@ type EverythingSearchEngine(icon, api: IEverything) =
     override this.Icon = icon
     override this.Activators = [| DefaultSearchEngineActivator(this) |]
     override this.BufferResults = true
-    // TODO:A Result priority
 
     override this.Search(query, ct, activator) =
         let results =

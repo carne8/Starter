@@ -155,8 +155,13 @@ type FileSearchEngine() as this =
 type Factory(pluginDirectory) =
     inherit SearchEngineFactory(pluginDirectory)
 
-    override this.LoadSearchEngineIds() = [| nameof FileSearchEngine |]
-    override this.LoadSearchEngine(searchEngineId, pluginConfigDirectory, logger, clipboard) =
+    override this.LoadSearchEngineIds() =
+        if OperatingSystem.IsWindows() then
+            Array.empty
+        else
+            [| nameof FileSearchEngine |]
+
+    override this.LoadSearchEngine(_, _, logger, clipboard) =
         Logger.logger <- logger
         Clipboard.clipboard <- clipboard
 
