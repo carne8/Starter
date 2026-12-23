@@ -24,7 +24,7 @@ type SearchResultStore(
     let staticResults = new BehaviorSubject<SearchResult ResizeArray>(ResizeArray())
     let dynamicSearchEngines = ResizeArray<DynamicSearchEngine>()
 
-    let slab = Memory.Slab.createDefault()
+    // Comparison objects
     let comparer =
         Comparison<SearchResult>(fun e1 e2 ->
             let f1, f2 =
@@ -36,19 +36,27 @@ type SearchResultStore(
                 (SearchResultHelpers.getWeight resultScoreDb f2 e2)
         )
 
+    let weight r =
+        let f =
+            r
+            |> fuzzyMatchResults.TryGetValue
+            |> ValueOption.ofPair
+
+        SearchResultHelpers.getWeight resultScoreDb f r
+
     let stopwatch = Stopwatch()
 
     let mutable queryCancellationTokenSource = new CancellationTokenSource()
 
     /// Output results
-    let results = ObservableList<SearchResult> 300
+    let results = LazilySortedList<SearchResult, _>(300, weight)
     let loadingTimes = new Subject<TimeSpan Nullable>()
 
     let fuzzyMatchResult normalizedText result =
         let fusilResult =
             match normalizedTexts.TryGetValue result with
-            | false, _ -> FuzzyMatch.string false true true slab normalizedText result.Name
-            | true, name -> FuzzyMatch.runes false false true slab normalizedText (Span name)
+            | false, _ -> FuzzyMatch.string false true true normalizedText result.Name
+            | true, name -> FuzzyMatch.runes false false true normalizedText (Span name)
 
 
         match fusilResult with
@@ -83,24 +91,18 @@ type SearchResultStore(
                 |> results.AddRange
 
                 if c <> results.Count then // If r was not empty
-                    results.Sort comparer
-                    results.NotifyChanged()
+                    Dispatcher.UIThread.Post(results.NotifyChanged, DispatcherPriority.Background)
 
             addResults instantResults
 
             match engine.BufferResults with
             | false ->
-                futureResults
-                    .ObserveOnUIThreadDispatcher()
-                    .Subscribe addResults
+                futureResults.Subscribe addResults
             | true ->
                 futureResults
+                    .ObserveOnThreadPool()
                     .Chunk(TimeSpan.FromMilliseconds 200L)
-                    .Subscribe(fun r -> Dispatcher.UIThread.Post(fun () ->
-                        r
-                        |> Seq.concat
-                        |> addResults
-                    ))
+                    .Subscribe(Seq.concat >> addResults)
             |> disposeOnCancelled ct
         with e ->
             Log.Error(e, $"Failed to get results from dynamic search engine: {engine.Name}")
@@ -132,7 +134,6 @@ type SearchResultStore(
             staticResults
             |> Seq.filter (fun result -> result.ShowIfNoActivator && fuzzyMatchResult normalizedText result)
             |> results.AddRange
-            results.Sort comparer
             results.NotifyChanged()
 
             stopwatch.Stop()
@@ -163,7 +164,6 @@ type SearchResultStore(
             )
             |> results.AddRange
 
-            results.Sort comparer
             results.NotifyChanged()
 
             stopwatch.Stop()
@@ -233,11 +233,16 @@ type SearchResultStore(
             match searchEngines.TryGetValue activator.SearchEngineId with
             | true, :? StaticSearchEngine -> querySingleStaticSearchEngine ct activator text
             | true, (:? DynamicSearchEngine as searchEngine) ->
+                stopwatch.Start()
+
                 results.Clear()
                 results.NotifyChanged()
                 querySingleDynamicSearchEngine ct activator text searchEngine
+
+                stopwatch.Stop()
+                stopwatch.Elapsed |> loadingTimes.OnNext
             | _ -> Log.Error $"Cannot find search engine matching the current activator: {activator.Id}"
 
     member this.SortResults() =
-        results.Sort comparer
+        results.ResetSort()
         results.NotifyChanged()

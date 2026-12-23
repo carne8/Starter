@@ -1,7 +1,7 @@
 <Project Sdk="Microsoft.NET.Sdk">
     <PropertyGroup>
         <OutputType>Library</OutputType>
-        <TargetFramework>net10.0</TargetFramework>
+        <TargetFramework>net11.0</TargetFramework>
         <ParallelCompilation>true</ParallelCompilation>
         <Deterministic>false</Deterministic>
         <Nullable>enable</Nullable>
@@ -25,7 +25,6 @@
         <!-- Text matching -->
         <Compile Include="TextMatching\Text.fs" />
         <Compile Include="TextMatching\TextNormalization.fs" />
-        <Compile Include="TextMatching\Slab.fs" />
         <Compile Include="TextMatching\Score.fs" />
         <Compile Include="TextMatching\TextMatching.fs" />
 
@@ -39,7 +38,7 @@
     </ItemGroup>
 
     <ItemGroup>
-        <PackageReference Include="StarterApp.SearchEngineBase" Version="0.4.0" />
+        <PackageReference Include="StarterApp.SearchEngineBase" Version="0.4.1" />
         <PackageReference Include="MemoryPack" Version="1.21.4" />
         <PackageReference Include="FsToolkit.ErrorHandling" Version="5.2.0" />
         <PackageReference Include="ObservableCollections" Version="3.3.4" />

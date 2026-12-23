@@ -50,7 +50,6 @@ type WorkspaceSource(
 type WorkspaceSourceBuilder =
     { Id: string
       Name: string
-      ShortName: string
       LoadIcon: string -> StarterIconSource
       FindExecutablePath: unit -> string option
       FindWorkspacesDb: unit -> string option

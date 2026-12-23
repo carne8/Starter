@@ -175,7 +175,7 @@ public partial class MainWindow : TranslucentWindow
         vm.Config
             .Select(config => config.KeyboardShortcut)
             .DistinctUntilChanged()
-            .Subscribe(this, (shortcut, t) => platformInterop.RegisterHotkey(shortcut, t));
+            .Subscribe(this, (shortcut, t) => t.platformInterop.RegisterHotkey(shortcut, this));
         platformInterop.RegisterHotkey(vm.Config.Value.KeyboardShortcut, this);
     }
 

@@ -29,7 +29,7 @@ type TestStaticSearchEngine(
     override this.Icon = StarterIconSource.Empty
     override this.Activators = this.Activators |> Seq.toArray
 
-type Starter.Views.MainWindow with
+type Avalonia.Controls.Window with
     member this.PressKey(key, physicalKey) =
         this.KeyPress(key, RawInputModifiers.None, physicalKey, null)
         this.KeyRelease(key, RawInputModifiers.None, physicalKey, null)
