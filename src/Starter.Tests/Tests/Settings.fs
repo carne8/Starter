@@ -72,18 +72,19 @@ let testLaunchAtStartup () =
     let launcher = Mock.launcher ignore ignore
 
     withSettingsWindow launcher platform [] (fun window settings _ ->
-        // Assert disabled
-        Assert.IsFalse(isLaunchAtStartupEnabled, "Launch at startup does not match config")
-
         let launchAtStartupToggle = settings.LaunchAtStartupSwitch
-        Assert.IsTrue(launchAtStartupToggle.Focus(), "Failed to focus launch at startup toggle")
+
+        // Assert disabled
+        Assert.IsFalse(isLaunchAtStartupEnabled, "Config changed without any user action")
+        Assert.IsFalse(launchAtStartupToggle.IsChecked, "Launch at startup does not match config")
 
         // Toggle
-        window.KeyReleaseQwerty(PhysicalKey.Space, RawInputModifiers.None)
+        Assert.IsTrue(launchAtStartupToggle.Focus(), "Failed to focus launch at startup toggle")
+        window.PressEnter()
         Assert.IsTrue(isLaunchAtStartupEnabled, "Launch at startup should have been cancelled")
 
         // Toggle
-        window.KeyReleaseQwerty(PhysicalKey.Space, RawInputModifiers.None)
+        window.PressEnter()
         Assert.IsFalse(isLaunchAtStartupEnabled, "Launch at startup should have been cancelled")
     )
 
@@ -94,16 +95,15 @@ let testZoomMode () =
     let launcher = Mock.launcher ignore ignore
 
     withSettingsWindow launcher platform [] (fun window settings vm ->
-        // Toggle zoomed mode
+        let zoomModeToggle = settings.ZoomedModeSwitch
         Assert.IsFalse(vm.Config.Value.ZoomedMode, "Zoom mode does not match config")
 
-        let zoomModeToggle = settings.ZoomedModeSwitch
+        // Toggle zoomed mode
         Assert.IsTrue(zoomModeToggle.Focus(), "Failed to focus zoom mode toggle")
-
-        window.KeyReleaseQwerty(PhysicalKey.Space, RawInputModifiers.None) // Toggle
+        window.PressEnter()
         Assert.IsTrue(vm.Config.Value.ZoomedMode, "Zoom mode should have been enabled")
 
-        window.KeyReleaseQwerty(PhysicalKey.Space, RawInputModifiers.None) // Toggle
+        window.PressEnter()
         Assert.IsFalse(vm.Config.Value.ZoomedMode, "Zoom mode should have been disabled")
     )
 
