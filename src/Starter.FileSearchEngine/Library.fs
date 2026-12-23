@@ -107,6 +107,7 @@ type FileSearchEngine() as this =
 
         ct.Register(fun () -> proc.Dispose()) |> ignore
 
+    let mutable bufferResults = true
 
     override this.Id = nameof FileSearchEngine
     override this.Name = "Files"
@@ -115,6 +116,8 @@ type FileSearchEngine() as this =
     override this.BufferResults = true
 
     override this.Search(query, cancellationToken, activator) =
+        bufferResults <- isNull activator
+
         if String.IsNullOrEmpty query then
             Array.empty, Observable.Empty()
 
@@ -132,7 +135,7 @@ type FileSearchEngine() as this =
             :> _ seq,
             Observable.Empty()
 
-        elif (isNull activator && query.Length <= 3) then
+        elif query.Length < 3 then
             Array.empty, Observable.Empty()
 
         else // Lookup files and directories
@@ -141,7 +144,7 @@ type FileSearchEngine() as this =
 
             getAllMatchingFiles
                 cancellationToken
-                (not (query.EndsWith '/'))
+                (not (query.Contains '/'))
                 results.OnNext
                 query
 
