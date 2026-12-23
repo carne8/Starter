@@ -32,9 +32,9 @@ jobs:
       - name: Build Apps plugin
         working-directory: src/Starter.ApplicationSearchEngine
         run: |
-          FRAMEWORK="net10.0"
+          FRAMEWORK="net11.0"
           if [[ "${{ matrix.rid }}" == win-* ]]; then
-          FRAMEWORK="net10.0-windows10.0.19041.0"
+          FRAMEWORK="net11.0-windows10.0.19041.0"
           fi
           dotnet publish --configuration Release --runtime ${{ matrix.rid }} --framework $FRAMEWORK -p:EnableWindowsTargeting=true -o ../../build/Plugins/ApplicationSearchEngine
 
