@@ -46,7 +46,7 @@ jobs:
         working-directory: src/Starter.EverythingSearchEngine
 
       - name: Build File search plugin
-        run: dotnet publish --configuration Release --runtime ${{ matrix.rid }} -o ../../../build/Plugins/FileSearchEngine
+        run: dotnet publish --configuration Release --runtime ${{ matrix.rid }} -o ../../build/Plugins/FileSearchEngine
         working-directory: src/Starter.FileSearchEngine
 
       - name: Build Url plugin
