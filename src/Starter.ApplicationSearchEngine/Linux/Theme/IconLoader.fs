@@ -48,7 +48,13 @@ let private loadSvgSource (path: string) =
         builder.Append c |> ignore
         lastCharWasDigit <- Char.IsDigit c
 
-    SvgSource.LoadFromSvg (builder.ToString())
+    try
+        builder.ToString()
+        |> SvgSource.LoadFromSvg
+        |> Ok
+    with e ->
+        Exception("Failed to read svg file.", e) |> Error
+
 
 type IconLoader(currentTheme: string, database: IconLookup.Database) = // TODO: Maybe make current theme dynamic ?
     let iconSize = 128
@@ -78,8 +84,12 @@ type IconLoader(currentTheme: string, database: IconLookup.Database) = // TODO: 
             | ".svg" ->
                 file
                 |> loadSvgSource // This is taking time
-                |> StarterIconSource.fromSvgSource
-                |> ValueTask<StarterIconSource>
+                |> Result.either
+                    (StarterIconSource.fromSvgSource >> ValueTask<StarterIconSource>)
+                    (fun exn ->
+                        logger.Error(exn, "Failed to get icon {IconName}", desktopEntry.Name)
+                        ValueTask.FromResult StarterIconSource.Empty
+                    )
             | _ ->
                 file
                 |> StarterIconSource.fromPng
